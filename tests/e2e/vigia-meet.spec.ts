@@ -87,6 +87,26 @@ test.describe('vigia no Meet', () => {
     expect(h.pageErrors).toEqual([])
   })
 
+  test('contagem menor que os blocos de vídeo na tela é descartada: não sai de uma call cheia', async () => {
+    h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: LIGADO })
+    const page = await abrirMeet('n=9&sala=selo-mentiroso')
+    await expect.poll(() => ultimoTexto(page)).toBe('vigia: 9 na call · pico 9 · sai com 2 ou menos · via botão de pessoas')
+
+    await page.evaluate(() => {
+      const selo = document.querySelector('[data-avatar-count]')!
+      selo.setAttribute('data-avatar-count', '1')
+      selo.textContent = '1'
+    })
+
+    await expect.poll(() => ultimoTexto(page), { timeout: 10 * INTERVALO_MS }).toContain('NÃO achei a contagem')
+    await page.waitForTimeout(6 * INTERVALO_MS)
+    expect((await fx<MeetFx>(page)).leftAt, 'com 2 blocos na tela, a leitura de 1 não tira ninguém da call').toBeNull()
+    expect((await fx<MeetFx>(page)).leaveClicks).toBe(0)
+    expect(page.isClosed()).toBe(false)
+    expect(await vigiaEventos(h)).toEqual([])
+    expect(h.pageErrors).toEqual([])
+  })
+
   test('sem o selo: não abre o painel sozinho; conta pelo painel que o usuário abriu', async () => {
     h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: LIGADO })
     const page = await abrirMeet('n=3&selo=nao&sala=painel')

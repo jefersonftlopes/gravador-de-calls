@@ -38,7 +38,6 @@ export interface ContagemPlataforma {
   /** Abre o painel de pessoas (uma vez) para conseguir contar. Devolve se clicou em algo. No Meet, nunca. */
   abrirPainel(): boolean
   contar(): Contagem
-  /** Só diagnóstico: blocos de vídeo na tela (Meet). Nunca entra na régua. */
   blocosDeVideo?(): number
 }
 
@@ -228,7 +227,7 @@ export const meet: ContagemPlataforma = {
     }
     return { n: null, fonte: null }
   },
-  blocosDeVideo: () => document.querySelectorAll('[data-participant-id]:not([role="listitem"])').length,
+  blocosDeVideo: () => Array.from(document.querySelectorAll('[data-participant-id]:not([role="listitem"])')).filter(visivel).length,
 }
 
 export function contagemPara(platform: Platform): ContagemPlataforma {

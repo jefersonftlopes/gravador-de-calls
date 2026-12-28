@@ -162,6 +162,31 @@ test.describe('vigia no Teams', () => {
     expect(h.pageErrors).toEqual([])
   })
 
+  test('o botão de sair que não tira da call para depois de 5 tentativas, sem fechar a aba', async () => {
+    h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: LIGADO })
+    const page = await abrirTeams('n=8&painel=aberto&cliques=99')
+    await entrar(page)
+    await expect.poll(() => ultimoTexto(page)).toBe('vigia: 8 na call · pico 8 · sai com 2 ou menos · via painel People')
+
+    await setN(page, 1)
+    await expect.poll(() => ultimoTexto(page), { timeout: 20 * INTERVALO_MS }).toBe('vigia: NÃO consegui sair sozinho: confirme na aba')
+
+    const cliques = (await fx<TeamsFx>(page)).hangupClicks
+    expect(cliques, 'parou no limite de tentativas').toBe(5)
+    await page.waitForTimeout(4 * INTERVALO_MS)
+    expect((await fx<TeamsFx>(page)).hangupClicks, 'depois de desistir não clica mais').toBe(cliques)
+    expect(page.isClosed(), 'a aba fica aberta para a pessoa decidir').toBe(false)
+
+    const textos = (await indicador(page)).map((l) => l.text)
+    expect(textos).toContain('vigia: saindo da call (tentativa 5)...')
+    expect(textos).not.toContain('vigia: saindo da call (tentativa 6)...')
+    expect(textos).not.toContain('vigia: fechando...')
+    const ev = await vigiaEventos(h)
+    expect(ev.filter((e) => e.t === 'fechou'), 'a aba nunca é fechada').toEqual([])
+    expect(ev.filter((e) => e.t === 'saindo').length, 'o SW é avisado uma vez só').toBe(1)
+    expect(h.pageErrors).toEqual([])
+  })
+
   test('desligado não faz nada; ligar e desligar com a call aberta vale na próxima leitura', async () => {
     h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: { vigia: VIGIA_RAPIDO } })
     const page = await abrirTeams('n=3')

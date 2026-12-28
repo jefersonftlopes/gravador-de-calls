@@ -54,16 +54,21 @@ function mostrarDialogo() {
 }
 
 const selo = el('span', { 'data-avatar-count': String(opt.n) }, String(opt.n));
+function ajustarBlocos(n) {
+  for (const b of Array.from(document.querySelectorAll('[data-bloco]'))) b.hidden = Number(b.getAttribute('data-bloco')) > n;
+}
 function setN(n) {
   vf.n = n;
   selo.setAttribute('data-avatar-count', String(n));
   selo.textContent = String(n);
+  ajustarBlocos(n);
 }
 
 let painel = null;
 // esperando: linhas de "Aguardando para participar" (o organizador vê quem bate na porta), numa
 // seção própria do painel, com a mesma marcação das linhas de quem está na call.
 function abrirPainel(nomes, esperando) {
+  ajustarBlocos(new Set(nomes.filter((n) => n !== 'Apresentação')).size);
   const linha = (nome, i) =>
     el('div', { role: 'listitem', 'data-participant-id': 'spaces/x/devices/' + i, 'aria-label': nome }, el('span', { class: 'notranslate' }, nome));
   const linhas = nomes.map(linha);
@@ -95,8 +100,8 @@ ui.$('participar').addEventListener('click', () => {
   ui.palco.replaceChildren(
     el('div', { jsname: 'NeC6gb', class: 'u6vdEc' }, 'Daily do time'),
     pessoas,
-    el('div', { 'data-participant-id': 'spaces/x/devices/a' }, 'bloco A'),
-    el('div', { 'data-participant-id': 'spaces/x/devices/b' }, 'bloco B'),
+    el('div', { 'data-participant-id': 'spaces/x/devices/a', 'data-bloco': '1' }, 'bloco A'),
+    el('div', { 'data-participant-id': 'spaces/x/devices/b', 'data-bloco': '2' }, 'bloco B'),
     el('button', { 'aria-label': 'Legendas' }, ui.icon('closed_caption_off')),
     sairBtn,
   );

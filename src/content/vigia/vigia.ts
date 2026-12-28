@@ -51,6 +51,8 @@ const log = (s: string, nivel: 'log' | 'warn' = 'log') => console[nivel === 'war
 /** Evento no document com que uma cópia nova do vigia para a antiga (Emenda 10). */
 const NOVO_VIGIA_EVENT = 'gravador:vigia-novo'
 
+export const MAX_TENTATIVAS_SAIDA = 5
+
 /** O contexto da extensão ainda existe? Órfão (recarregada, atualizada, desligada): false. */
 function extensaoViva(): boolean {
   try {
@@ -390,6 +392,9 @@ class Vigia {
   private async sair(motivo: string): Promise<void> {
     const r = this.rodada
     if (!r || r.fechando) return
+    if (r.tentativas >= MAX_TENTATIVAS_SAIDA) {
+      return this.desistirDeSair(r, `cliquei em sair ${r.tentativas} vezes e o botão continua na tela`)
+    }
     r.tentativas++
     if (!r.saindo) this.post({ t: 'vigia:saindo', motivo, pico: r.regua.pico, n: r.n })
     r.saindo = true
@@ -407,16 +412,19 @@ class Vigia {
     if (res.t === 'clicou') log(`diálogo do organizador: cliquei em "${res.texto}"`, 'warn')
     if (res.t === 'inseguro') {
       // Emenda 3: nenhum botão passou nos dois testes. Não clica, para de tentar e avisa.
-      const m = `não achei um "só sair" seguro no diálogo (${res.opcoes.join(' / ') || 'sem botões'})`
-      log(m, 'warn')
-      this.desistiu = true
-      r.timer?.stop()
-      r.timer = null
-      r.fechando = true
-      this.mostrar(() => t('vigiaCouldNotLeave'))
-      this.post({ t: 'vigia:nao-consegui-sair', motivo: m })
-      this.pararNestaCall()
+      this.desistirDeSair(r, `não achei um "só sair" seguro no diálogo (${res.opcoes.join(' / ') || 'sem botões'})`)
     }
+  }
+
+  private desistirDeSair(r: Rodada, motivo: string): void {
+    log(motivo, 'warn')
+    this.desistiu = true
+    r.timer?.stop()
+    r.timer = null
+    r.fechando = true
+    this.mostrar(() => t('vigiaCouldNotLeave'))
+    this.post({ t: 'vigia:nao-consegui-sair', motivo })
+    this.pararNestaCall()
   }
 
   /** O `tick` do script. */
@@ -457,6 +465,12 @@ class Vigia {
     if (n == null && !this.dom.painelAberto() && this.dom.abrirPainel()) {
       log('abri o painel People para ler a contagem')
       ;({ n, fonte } = this.dom.contar())
+    }
+    const blocosAgora = this.dom.blocosDeVideo?.()
+    if (n != null && blocosAgora != null && blocosAgora > n) {
+      log(`contagem de ${n} menor que os ${blocosAgora} blocos de vídeo na tela: leitura descartada`, 'warn')
+      n = null
+      fonte = null
     }
     r.n = n
     r.fonte = fonte
