@@ -36,6 +36,7 @@ const TEAMS_UI = `
   function abrirPainel() {
     if (painel || fx.state !== 'call') return;
     painel = el('div', { id: 'painel-people' },
+      ...(q.get('secaoMenor') ? [el('div', { id: 'roster-title-section-0', 'aria-label': 'Na reunião (1)', role: 'heading' }, 'Apresentando')] : []),
       el('div', { id: 'roster-title-section-2', 'aria-label': rotulo(), role: 'heading' }, 'Nesta reunião'),
       el('input', { id: 'roster-participants-search-input', placeholder: 'Pesquisar' }),
     );

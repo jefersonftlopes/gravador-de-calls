@@ -74,10 +74,13 @@ export const teams: ContagemPlataforma = {
     return true
   },
   contar() {
+    const secoes: number[] = []
     for (const el of Array.from(document.querySelectorAll('[id^="roster-title-section"]'))) {
+      if (!visivel(el)) continue
       const n = contagemDoTitulo((el.getAttribute('aria-label') || '') + ' ' + el.textContent)
-      if (n != null) return { n, fonte: FONTE_PAINEL_PEOPLE }
+      if (n != null) secoes.push(n)
     }
+    if (secoes.length) return { n: Math.max(...secoes), fonte: FONTE_PAINEL_PEOPLE }
     const n = contagemDoTextoDaPagina(document.body?.innerText ?? '')
     if (n != null) return { n, fonte: FONTE_TEXTO_DA_PAGINA }
     return { n: null, fonte: null }

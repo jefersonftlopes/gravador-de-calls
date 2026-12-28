@@ -162,6 +162,19 @@ test.describe('vigia no Teams', () => {
     expect(h.pageErrors).toEqual([])
   })
 
+  test('com duas seções no painel vale a maior: uma seção menor antes não tira ninguém da call', async () => {
+    h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: LIGADO })
+    const page = await abrirTeams('n=8&painel=aberto&secaoMenor=1')
+    await entrar(page)
+    await expect.poll(() => ultimoTexto(page)).toBe('vigia: 8 na call · pico 8 · sai com 2 ou menos · via painel People')
+
+    await page.waitForTimeout(6 * INTERVALO_MS)
+    expect((await fx<TeamsFx>(page)).hangupClicks, 'a seção de 1 nunca manda sair').toBe(0)
+    expect(await vigiaEventos(h)).toEqual([])
+    expect(page.isClosed()).toBe(false)
+    expect(h.pageErrors).toEqual([])
+  })
+
   test('o botão de sair que não tira da call para depois de 5 tentativas, sem fechar a aba', async () => {
     h = await launchWithExtension({ installHost: false, routes: installVigiaRoutes, settings: LIGADO })
     const page = await abrirTeams('n=8&painel=aberto&cliques=99')
